@@ -2,12 +2,16 @@
 name = "fastapi-starter"
 version = "0.1.0"
 description = "FastAPI with async postgres, alembic, uv, ruff and mypy"
-requires-python = "==3.12"
+requires-python = ">=3.13,<3.14"
 dependencies = [
     "alembic>=1.17.1",
+    "asyncpg>=0.32.0",
     "fastapi>=0.120.4",
+    "pillow>=13.0.0",
+    "pwdlib[argon2]>=0.3.1",
+    "pydantic>=2.14.1",
     "pydantic-settings>=2.11.0",
-    "sqlalchemy>=2.0.44",
+    "sqlalchemy[asyncio]>=2.0.44",
     "sqlmodel>=0.0.27",
     "starlette>=0.49.3",
     "types-sqlalchemy>=1.4.53.38",
@@ -15,8 +19,8 @@ dependencies = [
 ]
 
 [tool.ruff]
-line-length = 80
-target-version = "py312"
+line-length = 120
+target-version = "py313"
 lint.select = ["E", "F", "I", "N", "B"]
 lint.ignore = ["E741"]
 exclude = ["alembic", ".venv"]
@@ -25,4 +29,4 @@ preview = true
 [tool.mypy]
 ignore_missing_imports = true
 disallow_untyped_defs = true
-python_version = 3.12
+python_version = 3.13

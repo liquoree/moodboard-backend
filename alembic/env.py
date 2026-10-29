@@ -8,6 +8,8 @@ from sqlmodel import SQLModel
 
 from app.settings import settings
 
+from app.database.models import SQLModel
+
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
