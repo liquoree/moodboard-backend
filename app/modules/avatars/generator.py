@@ -1,6 +1,7 @@
-from PIL import Image
-from io import BytesIO
 import random
+from io import BytesIO
+
+from PIL import Image
 
 COLORS: list[tuple[int, int, int]] = [
     (80, 120, 200),   # мягкий синий

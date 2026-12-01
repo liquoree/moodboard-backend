@@ -1,29 +1,34 @@
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
 
+from app.modules.auth.router import router as auth_router
+from app.modules.files.storage import MEDIA_URL_PREFIX, STORAGE_DIR
 from app.settings import StageEnum, settings
 
 IS_PROD = settings.STAGE == StageEnum.PRODUCTION
+
 app = FastAPI(
-    title="FastAPI-starter",
-    version="1.0",
-    openapi_tags=[],
+    title="Moodboard API",
+    version="0.1.0",
     docs_url=None if IS_PROD else "/docs",
     redoc_url=None if IS_PROD else "/redoc",
     openapi_url=None if IS_PROD else "/openapi.json",
-    root_path="/api"
 )
 
-# noinspection PyTypeChecker
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_headers=["*"],
-    allow_methods=["*"],
+    allow_origins=settings.CORS_ORIGINS,
+    allow_credentials=False,
+    allow_headers=["Authorization", "Content-Type"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
 )
+
+STORAGE_DIR.mkdir(parents=True, exist_ok=True)
+app.mount(MEDIA_URL_PREFIX, StaticFiles(directory=STORAGE_DIR), name="media")
+app.include_router(auth_router)
 
 
 @app.get("/")
 async def root() -> dict[str, str]:
-    return {"message": "Hello World"}
+    return {"message": "Moodboard API"}

@@ -1,8 +1,9 @@
-from uuid import UUID, uuid4
-from sqlalchemy import UniqueConstraint, CheckConstraint
-from sqlmodel import Field, SQLModel
-from pydantic import BaseModel, EmailStr
 from datetime import datetime, timezone
+from uuid import UUID, uuid4
+
+from sqlalchemy import CheckConstraint, UniqueConstraint
+from sqlmodel import Field, SQLModel
+
 
 class User(SQLModel, table=True):
     __tablename__ = "users"
