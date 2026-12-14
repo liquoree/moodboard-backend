@@ -3,7 +3,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import delete
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import col, select
 
 from app.modules.tags.model import CardTag, Tag
 
@@ -34,18 +34,18 @@ def normalize_tags(values: list[str]) -> list[str]:
 
 
 async def replace_card_tags(session: AsyncSession, card_id: UUID, names: list[str]) -> None:
-    await session.execute(delete(CardTag).where(CardTag.card_id == card_id))
+    await session.execute(delete(CardTag).where(col(CardTag.card_id) == card_id))
     if not names:
         return
 
     await session.execute(
-        insert(Tag.__table__).values([{"id": uuid4(), "name": name} for name in names]).on_conflict_do_nothing(
+        insert(Tag).values([{"id": uuid4(), "name": name} for name in names]).on_conflict_do_nothing(
             constraint="uq_tags_name"
         )
     )
-    tags = (await session.execute(select(Tag).where(Tag.name.in_(names)))).scalars().all()
+    tags = (await session.execute(select(Tag).where(col(Tag.name).in_(names)))).scalars().all()
     await session.execute(
-        insert(CardTag.__table__).values(
+        insert(CardTag).values(
             [{"card_id": card_id, "tag_id": tag.id} for tag in tags]
         ).on_conflict_do_nothing()
     )

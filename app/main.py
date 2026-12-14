@@ -5,6 +5,8 @@ from starlette.middleware.cors import CORSMiddleware
 from app.modules.auth.router import router as auth_router
 from app.modules.cards.router import router as cards_router
 from app.modules.files.storage import MEDIA_URL_PREFIX, STORAGE_DIR
+from app.modules.likes.router import router as likes_router
+from app.modules.tags.router import router as tags_router
 from app.settings import StageEnum, settings
 
 IS_PROD = settings.STAGE == StageEnum.PRODUCTION
@@ -22,13 +24,15 @@ app.add_middleware(
     allow_origins=settings.CORS_ORIGINS,
     allow_credentials=False,
     allow_headers=["Authorization", "Content-Type"],
-    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 )
 
 STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 app.mount(MEDIA_URL_PREFIX, StaticFiles(directory=STORAGE_DIR), name="media")
 app.include_router(auth_router)
 app.include_router(cards_router)
+app.include_router(likes_router)
+app.include_router(tags_router)
 
 
 @app.get("/")

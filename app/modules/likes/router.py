@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import delete
 from sqlalchemy.dialects.postgresql import insert
+from sqlmodel import col
 
 from app.modules.auth.dependencies import CurrentUserDep, SessionDep
 from app.modules.cards.model import Card
@@ -29,7 +30,7 @@ async def like_card(card_id: UUID, session: SessionDep, user: CurrentUserDep) ->
     await _ensure_card(session, card_id)
     try:
         await session.execute(
-            insert(Like.__table__).values(
+            insert(Like).values(
                 user_id=user.id, card_id=card_id, created_at=datetime.now(timezone.utc)
             ).on_conflict_do_nothing()
         )
@@ -44,7 +45,7 @@ async def like_card(card_id: UUID, session: SessionDep, user: CurrentUserDep) ->
 async def unlike_card(card_id: UUID, session: SessionDep, user: CurrentUserDep) -> LikeState:
     await _ensure_card(session, card_id)
     try:
-        await session.execute(delete(Like).where(Like.card_id == card_id, Like.user_id == user.id))
+        await session.execute(delete(Like).where(col(Like.card_id) == card_id, col(Like.user_id) == user.id))
         await session.commit()
     except Exception:
         await session.rollback()
