@@ -9,6 +9,7 @@ class Card(SQLModel, table=True):
     __tablename__ = "cards"
     __table_args__ = (
         Index("ix_cards_created_id", "created_at", "id"),
+        Index("ix_cards_author_created_id", "author_id", "created_at", "id"),
         CheckConstraint("length(trim(title)) > 0", name="ck_cards_title_not_blank"),
         CheckConstraint("width > 0", name="ck_cards_width_positive"),
         CheckConstraint("height > 0", name="ck_cards_height_positive"),
