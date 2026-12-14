@@ -5,7 +5,6 @@ from app.database.models import SQLModel
 from app.modules.tags.model import Tag
 
 
-
 def test_expected_tables_and_composite_keys() -> None:
     assert {"users", "cards", "tags", "card_tags", "collections", "collection_cards", "likes"} <= set(
         SQLModel.metadata.tables

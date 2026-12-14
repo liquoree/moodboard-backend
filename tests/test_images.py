@@ -3,7 +3,7 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
-from app.modules.images.processor import Crop, ImageValidationError, MAX_UPLOAD_BYTES, process_image
+from app.modules.images.processor import MAX_UPLOAD_BYTES, Crop, ImageValidationError, process_image
 
 
 def _image_bytes(*, mode: str = "RGB", size: tuple[int, int] = (1200, 900)) -> bytes:

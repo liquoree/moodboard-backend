@@ -3,6 +3,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
 
 from app.modules.auth.router import router as auth_router
+from app.modules.cards.router import router as cards_router
 from app.modules.files.storage import MEDIA_URL_PREFIX, STORAGE_DIR
 from app.settings import StageEnum, settings
 
@@ -27,6 +28,7 @@ app.add_middleware(
 STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 app.mount(MEDIA_URL_PREFIX, StaticFiles(directory=STORAGE_DIR), name="media")
 app.include_router(auth_router)
+app.include_router(cards_router)
 
 
 @app.get("/")
