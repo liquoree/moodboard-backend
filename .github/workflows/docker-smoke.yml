@@ -1,0 +1,32 @@
+name: Container smoke checks
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  docker-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create temporary container environment
+        run: |
+          cp env.deploy.example .env.deploy
+          sed -i 's/replace_with_long_random_database_password/ci_db_password_1234567890/g' .env.deploy
+          sed -i 's/replace_with_a_random_64_character_secret_before_running/ci_secret_1234567890123456789012345678901234567890/g' .env.deploy
+      - name: Validate compose
+        run: docker compose --env-file .env.deploy -f compose.deploy.yml config --quiet
+      - name: Build and start
+        run: docker compose --env-file .env.deploy -f compose.deploy.yml up --build -d
+      - name: Test HTTP endpoints
+        run: python3 scripts/smoke_api.py --attempts 30 --delay 2
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose --env-file .env.deploy -f compose.deploy.yml logs --tail=120
+      - name: Stop containers
+        if: always()
+        run: docker compose --env-file .env.deploy -f compose.deploy.yml down
