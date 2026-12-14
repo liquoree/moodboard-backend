@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.cards.model import Card
 from app.modules.cards.repository import get_card_metadata, list_card_rows
 from app.modules.cards.schemas import CardPage, CardPublic, CardUpdate
+from app.modules.cards.sorting import CardSort, encode_popular_cursor
 from app.modules.files.storage import delete_file, get_file_url, save_file
 from app.modules.images.processor import Crop, process_image
 from app.modules.tags.service import replace_card_tags
@@ -48,16 +49,25 @@ async def list_cards_page(
     tag: str | None,
     author_id: UUID | None,
     liked_by: UUID | None = None,
+    sort: CardSort = "newest",
+    popular_before: tuple[int, datetime, UUID] | None = None,
 ) -> CardPage:
     from app.modules.cards.pagination import encode_cursor
 
     rows = await list_card_rows(
-        session, limit=limit, before=before, q=q, tag=tag, author_id=author_id, liked_by=liked_by
+        session, limit=limit, before=before, q=q, tag=tag, author_id=author_id, liked_by=liked_by,
+        sort=sort, popular_before=popular_before,
     )
     selected = rows[:limit]
     tags, counts = await get_card_metadata(session, [card.id for card, _ in selected])
     items = [to_public(card, author, tags.get(card.id, []), counts.get(card.id, 0)) for card, author in selected]
-    next_cursor = encode_cursor(selected[-1][0]) if len(rows) > limit else None
+    next_cursor = None
+    if len(rows) > limit:
+        last_card = selected[-1][0]
+        next_cursor = (
+            encode_popular_cursor(last_card, counts.get(last_card.id, 0))
+            if sort == "popular" else encode_cursor(last_card)
+        )
     return CardPage(items=items, next_cursor=next_cursor)
 
 

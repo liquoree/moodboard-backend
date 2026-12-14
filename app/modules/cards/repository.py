@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
 
 from app.modules.cards.model import Card
+from app.modules.cards.sorting import CardSort
 from app.modules.likes.model import Like
 from app.modules.tags.model import CardTag, Tag
 from app.modules.users.model import User
@@ -26,6 +27,8 @@ async def list_card_rows(
     tag: str | None,
     author_id: UUID | None,
     liked_by: UUID | None = None,
+    sort: CardSort = "newest",
+    popular_before: tuple[int, datetime, UUID] | None = None,
 ) -> list[tuple[Card, User]]:
     statement = select(Card, User).join(User, col(Card.author_id) == col(User.id))
     if author_id is not None:
@@ -42,12 +45,40 @@ async def list_card_rows(
     if tag is not None:
         card_ids = select(CardTag.card_id).join(Tag, col(Tag.id) == col(CardTag.tag_id)).where(col(Tag.name) == tag)
         statement = statement.where(col(Card.id).in_(card_ids))
-    if before is not None:
-        stamp, card_id = before
-        statement = statement.where(
-            or_(col(Card.created_at) < stamp, and_(col(Card.created_at) == stamp, col(Card.id) < card_id))
+    if sort == "popular":
+        likes_by_card = (
+            select(col(Like.card_id).label("card_id"), func.count().label("likes_count"))
+            .group_by(col(Like.card_id))
+            .subquery()
         )
-    statement = statement.order_by(col(Card.created_at).desc(), col(Card.id).desc()).limit(limit + 1)
+        likes_count = func.coalesce(likes_by_card.c.likes_count, 0)
+        statement = statement.outerjoin(likes_by_card, col(Card.id) == likes_by_card.c.card_id)
+        if popular_before is not None:
+            count, stamp, card_id = popular_before
+            statement = statement.where(
+                or_(
+                    likes_count < count,
+                    and_(likes_count == count, col(Card.created_at) < stamp),
+                    and_(likes_count == count, col(Card.created_at) == stamp, col(Card.id) < card_id),
+                )
+            )
+        statement = statement.order_by(likes_count.desc(), col(Card.created_at).desc(), col(Card.id).desc())
+    elif sort == "oldest":
+        if before is not None:
+            stamp, card_id = before
+            statement = statement.where(
+                or_(col(Card.created_at) > stamp, and_(col(Card.created_at) == stamp, col(Card.id) > card_id))
+            )
+        statement = statement.order_by(col(Card.created_at).asc(), col(Card.id).asc())
+    else:
+        if before is not None:
+            stamp, card_id = before
+            statement = statement.where(
+                or_(col(Card.created_at) < stamp, and_(col(Card.created_at) == stamp, col(Card.id) < card_id))
+            )
+        statement = statement.order_by(col(Card.created_at).desc(), col(Card.id).desc())
+
+    statement = statement.limit(limit + 1)
     result = await session.execute(statement)
     return [(card, author) for card, author in result.all()]
 

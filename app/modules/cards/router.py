@@ -9,6 +9,7 @@ from app.modules.cards.pagination import InvalidCursorError, decode_cursor
 from app.modules.cards.repository import get_card_with_author
 from app.modules.cards.schemas import CardPage, CardPublic, CardUpdate
 from app.modules.cards.service import card_to_public, create_card, delete_card, list_cards_page, update_card
+from app.modules.cards.sorting import CardSort, decode_popular_cursor
 from app.modules.images.processor import MAX_UPLOAD_BYTES, Crop, ImageValidationError
 from app.modules.tags.service import InvalidTagError, normalize_tag, normalize_tags
 
@@ -86,9 +87,19 @@ async def list_cards(
     author_id: UUID | None = None,
     cursor: Annotated[str | None, Query(max_length=256)] = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
+    sort: CardSort = "newest",
 ) -> CardPage:
-    return await list_cards_page(session, limit=limit, before=_get_before(cursor), q=q.strip() if q else None,
-                                 tag=_get_tag(tag), author_id=author_id)
+    before = _get_before(cursor) if sort != "popular" else None
+    popular_before = None
+    if sort == "popular" and cursor is not None:
+        try:
+            popular_before = decode_popular_cursor(cursor)
+        except InvalidCursorError as exc:
+            raise HTTPException(status_code=422, detail={"code": "invalid_cursor"}) from exc
+    return await list_cards_page(
+        session, limit=limit, before=before, q=q.strip() if q else None,
+        tag=_get_tag(tag), author_id=author_id, sort=sort, popular_before=popular_before,
+    )
 
 
 @router.get("/mine", response_model=CardPage)
