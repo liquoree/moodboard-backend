@@ -10,7 +10,7 @@ from app.modules.cards.schemas import CardPage
 from app.modules.cards.service import list_cards_page
 from app.modules.collections.schemas import CollectionPage
 from app.modules.collections.service import list_collections
-from app.modules.images.processor import ImageValidationError, MAX_UPLOAD_BYTES
+from app.modules.images.processor import MAX_UPLOAD_BYTES, ImageValidationError
 from app.modules.users.avatar import replace_avatar
 from app.modules.users.exceptions import UserAlreadyExistsError
 from app.modules.users.model import User
