@@ -2,7 +2,6 @@ import argparse
 import json
 import time
 from typing import Any
-from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
@@ -17,7 +16,7 @@ def _get_json(base_url: str, path: str, timeout: float) -> Any:
             if response.status != 200:
                 raise SmokeError(f"{path}: expected HTTP 200, got {response.status}")
             return json.load(response)
-    except (HTTPError, URLError, TimeoutError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         raise SmokeError(f"{path}: {exc}") from exc
 
 
@@ -56,8 +55,9 @@ def main() -> int:
             passed = check_api(args.url, timeout=args.timeout)
         except SmokeError as exc:
             if attempt == args.attempts - 1:
-                print(f"FAIL: {exc}")
+                print(f"FAIL after {args.attempts} attempts: {exc}")
                 return 1
+            print(f"WAIT {attempt + 1}/{args.attempts}: {exc}", flush=True)
             time.sleep(args.delay)
         else:
             for path in passed:

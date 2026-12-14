@@ -1,4 +1,5 @@
 import json
+import sys
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
@@ -6,6 +7,7 @@ from typing import Iterator
 
 import pytest
 
+from scripts import smoke_api
 from scripts.smoke_api import SmokeError, check_api
 
 
@@ -67,3 +69,43 @@ def test_smoke_rejects_invalid_card_response() -> None:
     with mock_api(invalid_cards=True) as url:
         with pytest.raises(SmokeError, match="items array"):
             check_api(url)
+
+
+def test_smoke_wraps_connection_reset(monkeypatch: pytest.MonkeyPatch) -> None:
+    def raise_reset(*args: object, **kwargs: object) -> None:
+        raise ConnectionResetError(104, "Connection reset by peer")
+
+    monkeypatch.setattr(smoke_api, "urlopen", raise_reset)
+    with pytest.raises(SmokeError, match="Connection reset by peer"):
+        check_api("http://127.0.0.1:8000")
+
+
+def test_smoke_retries_connection_reset(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    attempts = 0
+
+    def retry_then_succeed(base_url: str, timeout: float) -> list[str]:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            raise SmokeError("/health/live: connection reset")
+        return ["/health/live", "/health/ready"]
+
+    monkeypatch.setattr(smoke_api, "check_api", retry_then_succeed)
+    monkeypatch.setattr(smoke_api.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(sys, "argv", ["smoke_api.py", "--attempts", "3", "--delay", "0"])
+
+    assert smoke_api.main() == 0
+    assert attempts == 2
+    assert "WAIT 1/3" in capsys.readouterr().out
+
+
+def test_smoke_fails_after_max_attempts(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    def always_fail(base_url: str, timeout: float) -> list[str]:
+        raise SmokeError("/health/live: connection reset")
+
+    monkeypatch.setattr(smoke_api, "check_api", always_fail)
+    monkeypatch.setattr(smoke_api.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(sys, "argv", ["smoke_api.py", "--attempts", "3", "--delay", "0"])
+
+    assert smoke_api.main() == 1
+    assert "FAIL after 3 attempts" in capsys.readouterr().out
