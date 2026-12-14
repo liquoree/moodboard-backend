@@ -1,0 +1,46 @@
+name: Backend checks
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: moodboard_ci
+          POSTGRES_PASSWORD: moodboard_ci_password
+          POSTGRES_DB: moodboard_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U moodboard_ci -d moodboard_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      POSTGRES_DSN: postgresql+asyncpg://moodboard_ci:moodboard_ci_password@127.0.0.1:5432/moodboard_test
+      TEST_POSTGRES_DSN: postgresql+asyncpg://moodboard_ci:moodboard_ci_password@127.0.0.1:5432/moodboard_test
+      JWT_SECRET_KEY: github-actions-test-secret-12345678901234567890
+      STAGE: LOCAL
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: Apply migrations
+        run: uv run alembic upgrade head
+      - name: Check migration metadata
+        run: uv run alembic check
+      - name: Run tests
+        run: uv run pytest -v -rs
+      - name: Lint
+        run: uv run ruff check app tests
+      - name: Type check
+        run: uv run mypy app

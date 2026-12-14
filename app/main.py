@@ -4,16 +4,19 @@ from starlette.middleware.cors import CORSMiddleware
 
 from app.modules.auth.router import router as auth_router
 from app.modules.cards.router import router as cards_router
+from app.modules.collections.router import router as collections_router
 from app.modules.files.storage import MEDIA_URL_PREFIX, STORAGE_DIR
+from app.modules.health.router import router as health_router
 from app.modules.likes.router import router as likes_router
 from app.modules.tags.router import router as tags_router
+from app.modules.users.profile_router import router as users_router
 from app.settings import StageEnum, settings
 
 IS_PROD = settings.STAGE == StageEnum.PRODUCTION
 
 app = FastAPI(
     title="Moodboard API",
-    version="0.1.0",
+    version="1.0.0",
     docs_url=None if IS_PROD else "/docs",
     redoc_url=None if IS_PROD else "/redoc",
     openapi_url=None if IS_PROD else "/openapi.json",
@@ -33,6 +36,9 @@ app.include_router(auth_router)
 app.include_router(cards_router)
 app.include_router(likes_router)
 app.include_router(tags_router)
+app.include_router(collections_router)
+app.include_router(users_router)
+app.include_router(health_router)
 
 
 @app.get("/")
